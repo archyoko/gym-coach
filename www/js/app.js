@@ -83,7 +83,7 @@ function eff(d) {
   const active = m.active ?? h.zactive ?? h.active ?? null;
   return {
     w: m.w ?? h.oweight ?? h.weight ?? null,
-    steps: m.steps ?? (h.steps >= 2000 && h.zsteps != null && h.zsteps < h.steps * 0.5 ? h.steps : (h.zsteps ?? h.steps ?? null)), // لو عداد الساعة أقل من نص جوجل هيلث (الساعة اتصفّرت) ناخد جوجل هيلث
+    steps: m.steps ?? (h.zsteps != null || h.steps != null ? Math.max(h.zsteps ?? 0, h.steps ?? 0) : null), // الأعلى بين الساعة وجوجل فيت (Health Connect): لو الساعة فصلت أو الموبايل مش معاك، التاني بيكمّل
     active,
     // حرق تقديري = راحة (الميزان) + نشاط الساعة + التمرين لو الساعة مش حاسباه في الحلقة + هضم الأكل ~10%
     kcal: m.kcal ?? (active != null ? Math.round(bmr(d) + active + (h.wkcal && h.wkcal > active ? h.wkcal : 0) + 0.1 * DIET.kcal) : h.kcal) ?? null,
@@ -1068,7 +1068,7 @@ function dataTab() {
   const W = S.watch || {}, t = W.today || {}, d0 = today(), h = S.health[d0] || {};
   const lastNight = h.zsq, stg = (W.stages || {})[d0];
   return `<div class="section-t">النهارده</div>
-    <div class="hrow"><span class="v">خطوات</span><span class="d num"><b>${fmt(h.zsteps)}</b> / 8,000</span></div>
+    <div class="hrow"><span class="v">خطوات</span><span class="d num"><b>${fmt(h.zsteps)}</b> / ${fmt(S.settings.steps || 6000)}</span></div>
     <div class="hrow"><span class="v">سعرات الحركة</span><span class="d num">${fmt(h.zactive)}</span></div>
     ${t.hr ? `<div class="hrow"><span class="v">النبض دلوقتي</span><span class="d num">${t.hr} ❤️</span></div>` : ''}
     ${lastNight ? `<div class="section-t">نوم امبارح</div>
