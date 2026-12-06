@@ -895,7 +895,7 @@ const wdTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout
 async function watchSync(manual) {
   if (!WD) return false;
   if (wdBusy && Date.now() - wdBusy < 90e3) { if (manual) toast('المزامنة شغالة… استنى ثواني'); return false; }
-  if (!manual && Date.now() - ((S.watch || {}).at || 0) < 45 * 60e3) return false;
+  if (!manual && Date.now() - ((S.watch || {}).at || 0) < 10 * 60e3) return false; // كل ما تفتح التطبيق، لو آخر مزامنة من أكتر من 10 دقايق
   wdBusy = Date.now();
   try {
     try { await wdTimeout(WD.atRaw({ cmd: 'SUT:' + Math.floor(Date.now() / 1000) }), 15e3); } catch (e) { }
