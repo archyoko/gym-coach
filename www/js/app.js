@@ -890,14 +890,16 @@ function watchMerge(r) {
   if (W.stages) for (const d of Object.keys(W.stages)) if (d < addDays(today(), -10)) delete W.stages[d];
   save();
 }
-let wdBusy = false;
+let wdBusy = 0; // وقت بداية المزامنة الجارية (0 = مفيش)
+const wdTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('الساعة اتأخرت في الرد — جرّب تاني')), ms))]);
 async function watchSync(manual) {
-  if (!WD || wdBusy) return false;
+  if (!WD) return false;
+  if (wdBusy && Date.now() - wdBusy < 90e3) { if (manual) toast('المزامنة شغالة… استنى ثواني'); return false; }
   if (!manual && Date.now() - ((S.watch || {}).at || 0) < 45 * 60e3) return false;
-  wdBusy = true;
+  wdBusy = Date.now();
   try {
-    try { await WD.atRaw({ cmd: 'SUT:' + Math.floor(Date.now() / 1000) }); } catch (e) { }
-    const r = await WD.sync({ days: 7, hrDays: 2, log: !!manual });
+    try { await wdTimeout(WD.atRaw({ cmd: 'SUT:' + Math.floor(Date.now() / 1000) }), 15e3); } catch (e) { }
+    const r = await wdTimeout(WD.sync({ days: 7, hrDays: 2, log: !!manual }), 75e3);
     watchMerge(r);
     if (manual && ghOn() && S.settings.wdDebug) { try { await ghPut(`debug/sleep-${Date.now()}.json`, b64(JSON.stringify({ raw8113: r.raw8113, sleeps: r.sleeps }, null, 1)), 'sleep debug'); } catch (e) { } }
     S.settings.wdLastLog = (r.log || '').slice(-3000); S.settings.wdFail = 0; save();
@@ -906,7 +908,7 @@ async function watchSync(manual) {
     S.settings.wdFail = (S.settings.wdFail || 0) + 1; S.settings.wdLastErr = String(e.message || e); save();
     if (manual) toast(String(e.message || e));
     return false;
-  } finally { wdBusy = false; }
+  } finally { wdBusy = 0; }
 }
 function hrSvg(hr) {
   if (!hr || hr.length < 3) return '';
