@@ -890,6 +890,17 @@ function watchMerge(r) {
   if (W.stages) for (const d of Object.keys(W.stages)) if (d < addDays(today(), -10)) delete W.stages[d];
   save();
 }
+/* ظبط وقت الساعة على وقت الموبايل: الساعة لو منطقتها الزمنية 0 بتعرض الوقت العالمي (أقل من مصر بساعتين)،
+   فبنقرا منطقتها (GTZ) ولو مش مطابقة للموبايل نبعت الوقت المحلي بدل العالمي. */
+async function wdSetClock() {
+  const tz = -new Date().getTimezoneOffset(); // دقايق (مصر = 120)
+  let rep = '', n = null;
+  try { rep = (await wdTimeout(WD.atRaw({ cmd: 'GTZ?' }), 8e3)).reply || ''; const m = rep.match(/-?\d+/); if (m) n = +m[0]; } catch (e) { rep = 'ERR ' + (e.message || e); }
+  const match = n != null && n !== 0 && [tz / 60, tz, tz / 15, tz * 60].includes(n);
+  const now = Math.floor(Date.now() / 1000), sec = match ? now : now + tz * 60;
+  S.settings.wdClock = { at: Date.now(), gtz: rep, tz, mode: match ? 'utc' : 'local' };
+  await wdTimeout(WD.atRaw({ cmd: 'SUT:' + sec }), 10e3);
+}
 let wdBusy = 0; // وقت بداية المزامنة الجارية (0 = مفيش)
 const wdTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('الساعة اتأخرت في الرد — جرّب تاني')), ms))]);
 async function watchSync(manual) {
@@ -898,7 +909,7 @@ async function watchSync(manual) {
   if (!manual && Date.now() - ((S.watch || {}).at || 0) < 10 * 60e3) return false; // كل ما تفتح التطبيق، لو آخر مزامنة من أكتر من 10 دقايق
   wdBusy = Date.now();
   try {
-    try { await wdTimeout(WD.atRaw({ cmd: 'SUT:' + Math.floor(Date.now() / 1000) }), 15e3); } catch (e) { }
+    try { await wdSetClock(); } catch (e) { }
     const r = await wdTimeout(WD.sync({ days: 7, hrDays: 2, log: !!manual }), 75e3);
     watchMerge(r);
     if (manual && ghOn() && S.settings.wdDebug) { try { await ghPut(`debug/sleep-${Date.now()}.json`, b64(JSON.stringify({ raw8113: r.raw8113, sleeps: r.sleeps }, null, 1)), 'sleep debug'); } catch (e) { } }
