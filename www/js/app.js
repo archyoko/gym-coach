@@ -846,6 +846,16 @@ function watchMerge(r) {
   if (r.battery != null) { W.battery = r.battery; W.charging = !!r.charging; }
   if (r.version) W.version = r.version;
   const H = d => (S.health[d] = S.health[d] || {});
+  /* لما نظبط الساعة على الوقت المحلي (mode=local) بتسجّل كل الأوقات متقدّمة بفرق المنطقة (ساعتين في مصر)،
+     والموبايل بيضيف الفرق تاني فبتبان أوقات النوم والنبض والتمرين قدّام ساعتين. بنشيله من أي وقت اتسجّل بعد
+     ما بدأنا نظبطها (2026-12-07 ~22:58 بتوقيت مصر)؛ اللي قبل كده كان بالوقت العالمي وصح. */
+  const CK = S.settings.wdClock || {}, OFF = CK.mode === 'local' ? (CK.tz || 0) * 60 : 0, SW = 1796676000;
+  const wf = t => (OFF && t > SW + OFF ? t - OFF : t);
+  if (OFF) {
+    for (const s of r.sleeps || []) { if (s.start) s.start = wf(s.start); if (s.end) s.end = wf(s.end); }
+    if (r.hr) r.hr = r.hr.map(p => [wf(p[0]), p[1]]);
+    for (const w of r.workouts || []) { if (w.begin) w.begin = wf(w.begin); if (w.end) w.end = wf(w.end); }
+  }
   if (r.today) {
     const h = H(today()), t = r.today;
     if (t.steps > 0 && t.steps < 1e5 && !(h.zsteps > t.steps)) h.zsteps = t.steps; // عداد اليوم مبيقلش: لو الساعة رجعت رقم أقل (ريستارت/مسح) منكتبش فوق الأعلى
