@@ -83,7 +83,7 @@ function eff(d) {
   const active = m.active ?? h.zactive ?? h.active ?? null;
   return {
     w: m.w ?? h.oweight ?? h.weight ?? null,
-    steps: m.steps ?? (h.zsteps != null || h.steps != null ? Math.max(h.zsteps ?? 0, h.steps ?? 0) : null), // الأعلى بين الساعة وجوجل فيت (Health Connect): لو الساعة فصلت أو الموبايل مش معاك، التاني بيكمّل
+    steps: m.steps ?? (h.zsteps > 0 && h.steps > 0 ? Math.round((h.zsteps + h.steps) / 2) : (h.zsteps || h.steps || (h.zsteps != null || h.steps != null ? 0 : null))), // متوسط الساعة وجوجل فيت لما الاتنين موجودين (الأعلى كان بيزوّد الرقم؛ محمد 2026-12-14)، ولو واحد بس موجود ناخده
     active,
     // حرق تقديري = راحة (الميزان) + نشاط الساعة + التمرين لو الساعة مش حاسباه في الحلقة + هضم الأكل ~10%
     kcal: m.kcal ?? (active != null ? Math.round(bmr(d) + active + (h.wkcal && h.wkcal > active ? h.wkcal : 0) + 0.1 * DIET.kcal) : h.kcal) ?? null,
